@@ -1,0 +1,9 @@
+{
+  "name": "BeeWise AI - Gestor Apícola",
+  "description": "Una aplicación para ayudar a los apicultores a gestionar sus apiarios y colmenas, con análisis de notas asistido por IA para detectar problemas y ofrecer consejos.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "prompt": ""
+}
