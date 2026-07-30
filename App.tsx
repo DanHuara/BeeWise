@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, SetStateAction } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Apiary, Hive, HiveNote, NoteType, Product, Sale, Client, BackupData, Expense, ExpenseType, TripExpense, SupplyExpense, StockItem, StockHolding, StockMovement } from './types';
 import useLocalStorage from './hooks/useLocalStorage';
 import { ApiaryList } from './components/ApiaryList';
@@ -12,6 +12,7 @@ import { StockList } from './components/StockList';
 import { Settings } from './components/Settings'; 
 import { Nav, MainView } from './components/Nav';
 import { Toast } from './components/Toast';
+import { getPaymentStatus, getTotalPaid } from "./services/paymentService";
 
 type ApiaryView = 'APIARY_LIST' | 'HIVE_LIST' | 'HIVE_DETAIL';
 
@@ -27,6 +28,28 @@ function App() {
   const [notes, setNotes] = useLocalStorage<HiveNote[]>('notes', []);
   const [products, setProducts] = useLocalStorage<Product[]>('products', []);
   const [sales, setSales] = useLocalStorage<Sale[]>('sales', []);
+  useEffect(() => {
+
+    const migrated = sales.map(sale => {
+
+        if (sale.payments)
+            return sale;
+
+          return {
+              ...sale,
+              payments: [],
+              paymentStatus: sale.isPaid ? "PAID" : "PENDING"
+          };
+    });
+
+    if (JSON.stringify(migrated) !== JSON.stringify(sales)) {
+
+        setSales(migrated);
+
+    }
+
+}, []);
+
   const [clients, setClients] = useLocalStorage<Client[]>('clients', []);
   const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', []);
   const [stockItems, setStockItems] = useLocalStorage<StockItem[]>('stockItems', []);
@@ -98,13 +121,30 @@ function App() {
   }, [setClients, showToast]);
 
   const addSale = useCallback((saleData: Omit<Sale, 'id' | 'timestamp'>, createNewClient: boolean) => {
-    let finalSaleData = { ...saleData };
+    let finalSaleData = {
+    ...saleData,
+    payments: saleData.payments || []
+    };
+
     if (createNewClient && saleData.clientName && !saleData.clientId) {
       const newClient: Client = { id: crypto.randomUUID(), name: saleData.clientName, phone: '', address: '' };
       setClients(prev => [...prev, newClient]);
       finalSaleData.clientId = newClient.id;
     }
-    const newSale: Sale = { ...finalSaleData, id: crypto.randomUUID(), timestamp: new Date().toISOString() };
+
+   const totalPaid = getTotalPaid(finalSaleData.payments || []);
+
+const newSale: Sale = {
+    ...finalSaleData,
+    id: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+
+    paymentStatus: getPaymentStatus(
+        totalPaid,
+        finalSaleData.totalAmount
+    )
+};
+
     setSales(prev => [...prev, newSale]);
     showToast('Venta registrada con éxito');
   }, [setSales, setClients, showToast]);

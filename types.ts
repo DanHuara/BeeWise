@@ -67,6 +67,25 @@ export interface Client {
 export type PaymentMethod = "Efectivo" | "Transferencia" | "Mercado Pago" | "Tarjeta";
 export type PriceType = "Minorista" | "Mayorista";
 
+/**
+ * Estado de una venta
+ */
+export type PaymentStatus = "PENDING" | "PARTIAL" | "PAID";
+
+/**
+ * Cada pago recibido para una venta.
+ */
+export interface Payment {
+    id: string;
+    amount: number;
+    paymentMethod: PaymentMethod;
+    date: string;
+    observation?: string;
+
+    createdBy?: string;
+    receiptNumber?: string;
+}
+
 // Interfaz para un ítem dentro de una venta (un producto y su cantidad).
 export interface SaleItem {
     productId: string;
@@ -77,15 +96,43 @@ export interface SaleItem {
 
 // Interfaz para una Venta. (MODIFICADA para incluir clientId)
 export interface Sale {
-    id: string; // Identificador único.
-    items: SaleItem[]; // Puede tener varios productos.
-    clientId?: string; // ID del cliente (opcional, para vincular con un cliente registrado).
-    clientName: string; // Nombre del cliente (siempre se guarda, sea anónimo o registrado).
+    id: string;
+
+    items: SaleItem[];
+
+    clientId?: string;
+
+    clientName: string;
+
+    /**
+     * Medio de pago utilizado al crear la venta.
+     * Se mantiene por compatibilidad.
+     */
     paymentMethod: PaymentMethod;
-    priceType: PriceType; // Qué lista de precios se usó.
-    totalAmount: number; // Suma total de los items.
-    isPaid: boolean; // Para manejar deudas.
-    timestamp: string; // Fecha y hora de la venta.
+
+    priceType: PriceType;
+
+    totalAmount: number;
+
+    /**
+     * Se mantiene temporalmente por compatibilidad
+     * con la versión anterior.
+     */
+    isPaid: boolean;
+
+    /**
+     * NUEVO
+     * Lista de pagos realizados.
+     */
+    payments?: Payment[];
+
+    /**
+     * NUEVO
+     * Estado actual del cobro.
+     */
+    paymentStatus?: PaymentStatus;
+
+    timestamp: string;
 }
 
 // --- NUEVO: Tipos para el Módulo de Gastos ---
